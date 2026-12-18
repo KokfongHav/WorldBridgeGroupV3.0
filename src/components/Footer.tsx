@@ -28,6 +28,9 @@ export default function Footer() {
               <TLink to={PATHS.content}>Our content</TLink>
             </li>
             <li>
+              <TLink to={PATHS.careers}>Careers</TLink>
+            </li>
+            <li>
               <TLink to={PATHS.contact}>Contact</TLink>
             </li>
           </ul>

@@ -7,9 +7,11 @@
  * script fills in, for the page being asked for:
  *   - <title>, meta description, canonical address and robots rules
  *   - Open Graph / Twitter tags (the title, text and picture of a shared link)
- *   - structured data (JSON-LD): the organisation, and NewsArticle + breadcrumbs for news posts
+ *   - structured data (JSON-LD): the organisation, NewsArticle for news posts, JobPosting for job
+ *     openings (so they can appear in Google's job search), and breadcrumbs
  *   - the right status: 301 for old or untidy addresses, 404 for pages that don't exist
- * It also serves /sitemap.xml (every page and published news post) and /robots.txt.
+ *     (including jobs past their closing date)
+ * It also serves /sitemap.xml (every page, published news post and open job) and /robots.txt.
  *
  * If the database can't be reached, pages are still served, with the general site title.
  * Page titles and descriptions here must match src/pageMeta.ts (used when moving between pages in the browser).
@@ -44,6 +46,11 @@ const PAGES = [
         'title' => 'Our content · WorldBridge Group',
         'description' => 'News, top stories and recognition from WorldBridge Group and its companies across Cambodia.',
         'name' => 'Our content',
+    ],
+    '/careers' => [
+        'title' => 'Careers · WorldBridge Group',
+        'description' => 'Join WorldBridge Group. See open positions across our companies in Cambodia, from logistics and banking to real estate, hospitality and media, and apply by email.',
+        'name' => 'Careers',
     ],
     '/contact' => [
         'title' => 'Contact · WorldBridge Group',
@@ -96,10 +103,70 @@ function slugify(string $title): string
     return strlen($s) <= 70 ? $s : (string) preg_replace('/-[^-]*$/', '', substr($s, 0, 71));
 }
 
-function news_path(int $id, string $title): string
+/** e.g. /our-content/news/12-post-title (same as newsPath() / jobPath() in src/pageMeta.ts) */
+function item_path(string $base, int $id, string $title): string
 {
     $slug = slugify($title);
-    return NEWS_BASE . '/' . $id . ($slug !== '' ? '-' . $slug : '');
+    return $base . '/' . $id . ($slug !== '' ? '-' . $slug : '');
+}
+
+function news_path(int $id, string $title): string
+{
+    return item_path(NEWS_BASE, $id, $title);
+}
+
+/** Published jobs whose closing date hasn't passed (same rule as the public API). */
+function open_jobs(?int $id = null): array
+{
+    ensure_schema();
+    $sql = "SELECT * FROM careers WHERE status = 'published' AND (closing_date IS NULL OR closing_date >= ?)";
+    $args = [site_today()];
+    if ($id !== null) {
+        $sql .= ' AND id = ?';
+        $args[] = $id;
+    }
+    $st = db()->prepare($sql . ' ORDER BY post_date DESC, id DESC');
+    $st->execute($args);
+    return $st->fetchAll();
+}
+
+/** Job text as simple HTML for JobPosting (same rules as src/components/RichText.tsx). */
+function rich_html(string $text): string
+{
+    $out = '';
+    foreach (preg_split('/\n\s*\n/', trim(str_replace("\r", '', $text))) ?: [] as $block) {
+        $para = [];
+        $items = [];
+        $flush = function () use (&$out, &$para, &$items): void {
+            if ($para) {
+                $out .= '<p>' . e(implode(' ', $para)) . '</p>';
+                $para = [];
+            }
+            if ($items) {
+                $out .= '<ul><li>' . implode('</li><li>', array_map('e', $items)) . '</li></ul>';
+                $items = [];
+            }
+        };
+        foreach (explode("\n", $block) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            if (preg_match('/^[-*•]\s+(.*)$/u', $line, $m)) {
+                if ($para) {
+                    $flush();
+                }
+                $items[] = $m[1];
+            } else {
+                if ($items) {
+                    $flush();
+                }
+                $para[] = $line;
+            }
+        }
+        $flush();
+    }
+    return $out;
 }
 
 /** Shortens text for a meta description (about 160 characters, cut at a word). */
@@ -171,6 +238,12 @@ if ($path === '/sitemap.xml') {
                 'loc' => site_base() . news_path((int) $n['id'], (string) $n['title']),
                 'lastmod' => substr((string) ($n['updated_at'] ?: $n['post_date']), 0, 10),
                 'image' => $cover !== '' ? absolute($cover) : null,
+            ];
+        }
+        foreach (open_jobs() as $j) {
+            $urls[] = [
+                'loc' => site_base() . item_path('/careers', (int) $j['id'], (string) $j['title']),
+                'lastmod' => substr((string) ($j['updated_at'] ?: $j['post_date']), 0, 10),
             ];
         }
     } catch (Throwable $err) {
@@ -273,6 +346,70 @@ if (isset(PAGES[$path])) {
     } elseif ($post === null) {
         $status = 404;
         $page = array_merge($page, ['title' => 'News post not found · WorldBridge Group', 'noindex' => true]);
+    }
+} elseif (preg_match('#^/careers/(\d+)(?:-[^/]*)?$#', $path, $m)) {
+    try {
+        $job = open_jobs((int) $m[1])[0] ?? null;
+    } catch (Throwable $err) {
+        error_log('job page: ' . $err->getMessage());
+        $job = false; // database trouble: serve the page anyway, the app will try again
+    }
+    if ($job) {
+        $canonical = item_path('/careers', (int) $job['id'], (string) $job['title']);
+        if ($path !== $canonical) {
+            redirect($canonical);
+        }
+        $url = site_base() . $canonical;
+        $company = trim((string) $job['company']) ?: SITE_NAME;
+        $page = array_merge($page, [
+            'title' => $job['title'] . ' · Careers · WorldBridge Group',
+            'description' => snippet((string) ($job['summary'] ?: $job['description'])),
+            'path' => $canonical,
+        ]);
+        $description = rich_html((string) $job['summary']) . rich_html((string) $job['description']);
+        if (trim((string) $job['requirements']) !== '') {
+            $description .= '<h3>Requirements</h3>' . rich_html((string) $job['requirements']);
+        }
+        $posting = [
+            '@type' => 'JobPosting',
+            '@id' => $url . '#job',
+            'title' => (string) $job['title'],
+            'description' => $description,
+            'datePosted' => $job['post_date'],
+            'employmentType' => [
+                'Full-time' => 'FULL_TIME',
+                'Part-time' => 'PART_TIME',
+                'Contract' => 'CONTRACTOR',
+                'Internship' => 'INTERN',
+                'Temporary' => 'TEMPORARY',
+            ][$job['job_type']] ?? 'OTHER',
+            'hiringOrganization' => $company === SITE_NAME
+                ? ['@type' => 'Organization', 'name' => SITE_NAME, 'sameAs' => site_base() . '/', 'logo' => SITE_LOGO]
+                : ['@type' => 'Organization', 'name' => $company, 'parentOrganization' => ['@id' => site_base() . '/#organization']],
+            'jobLocation' => [
+                '@type' => 'Place',
+                'address' => ['@type' => 'PostalAddress', 'addressLocality' => (string) $job['location'], 'addressCountry' => 'KH'],
+            ],
+            'identifier' => ['@type' => 'PropertyValue', 'name' => SITE_NAME, 'value' => 'WB-JOB-' . $job['id']],
+            'directApply' => false,
+            'url' => $url,
+        ];
+        if (!empty($job['closing_date'])) {
+            $posting['validThrough'] = $job['closing_date'] . 'T23:59:59+07:00';
+        }
+        $graph[] = $posting;
+        $graph[] = [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => site_base() . '/'],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Careers', 'item' => site_base() . '/careers'],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => (string) $job['title'], 'item' => $url],
+            ],
+        ];
+    } elseif ($job === null) {
+        // Closed, withdrawn or never existed: tell search engines to drop it.
+        $status = 404;
+        $page = array_merge($page, ['title' => 'Position no longer open · WorldBridge Group', 'noindex' => true]);
     }
 } elseif ($path === '/admin' || str_starts_with($path, '/admin/')) {
     $page = array_merge($page, ['title' => 'Dashboard · WorldBridge Group', 'noindex' => true]);

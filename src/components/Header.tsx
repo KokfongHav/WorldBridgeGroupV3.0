@@ -9,6 +9,7 @@ const NAV = [
   { to: PATHS.who, label: 'Who we are' },
   { to: PATHS.business, label: 'Our business' },
   { to: PATHS.content, label: 'Our content' },
+  { to: PATHS.careers, label: 'Careers' },
 ];
 
 const LOGO = 'https://worldbridge.com.kh/assets/Images/Elements/WBGroupOfCompanies.png';
@@ -37,7 +38,7 @@ export default function Header() {
       {/* Any link click inside the menu closes it on mobile. */}
       <nav id="nav" className={cx(open && 'open')} onClick={() => setOpen(false)}>
         {NAV.map((n) => (
-          <TLink key={n.to} to={n.to} className={cx(pathname === n.to && 'active')}>
+          <TLink key={n.to} to={n.to} className={cx((pathname === n.to || (n.to !== '/' && pathname.startsWith(n.to + '/'))) && 'active')}>
             {n.label}
           </TLink>
         ))}

@@ -5,6 +5,74 @@ Paths are relative to the `worldbridge2027` folder unless stated otherwise.
 
 ---
 
+## 2026-12-18 — Careers: calmer background, filter order, more sample jobs
+
+- **New 3D background for the Careers and job pages.** The rotating helix behind the text was replaced by a new, calm "drift" scene (`makeDrift()` in `src/three/background.ts`): a few dim lights rising slowly, kept to the right of the page. The helix scene still exists but no page uses it now.
+- **Job type filters always appear in the same order** (Full-time, Part-time, Contract, Internship, Temporary) instead of the order jobs were posted. `JOB_TYPES` moved to `src/data/content.ts`, so the public site and the dashboard share one list without loading dashboard code.
+- **Local test data only:** 7 more sample jobs were added to `dev-data/wb.sqlite`, covering every job type and 5 companies. One has already closed and one is a draft; both should be hidden on the site. All have "(sample job)" in the title; delete them from the dashboard when finished.
+- **Checked:** build and lint are clean, and the careers suite still passes 59/59. With the sample data, the type filter, company filter, combined filters and "no match" message all work. There were no console errors.
+
+---
+
+## 2026-12-18 — Careers page and job openings
+
+**What it does:** HR posts open positions from the dashboard, and they appear on a new **Careers** page. Candidates apply by email; no CVs are stored on the server.
+
+**What changed**
+1. **Careers page** (`/careers`, in the main menu and footer):
+   - Lists open positions newest first, with filters by job type and by company (each filter appears only when there's more than one choice).
+   - Shows friendly messages when nothing matches a filter, or when there are no openings (with a link to Contact).
+   - Ends with a short "Why WorldBridge" section.
+2. **Job page** (`/careers/7-senior-accountant`):
+   - Sections: About the role, What we're looking for, and How to apply.
+   - An **Apply by email** card opens the candidate's email app addressed to that job's application email. The subject is pre-filled with the job title and a reference (WB-JOB-7). The address can also be copied.
+   - A Share button, and other open positions.
+   - In the dashboard text, a blank line starts a new paragraph and lines starting with "- " become bullet points.
+3. **Closing dates:**
+   - A job stays on the site until the end of its closing day (Cambodia time), then disappears by itself. It stays in the dashboard, marked **Closed**.
+   - Jobs without a closing date stay until unpublished.
+   - A closed job's address shows "This position is no longer open" and returns a 404, so Google drops it.
+4. **Dashboard:**
+   - A new **Careers page → Job openings** section with a live preview.
+   - Job type is a dropdown (Full-time, Part-time, Contract, Internship, Temporary).
+   - The company field suggests the group's companies (empty means WorldBridge Group).
+   - Location defaults to Phnom Penh, and the last application email used is filled in for the next job.
+   - Two new field kinds, `select` and `email`, plus `suggest` lists.
+5. **Server checks:**
+   - The application email must be valid.
+   - The closing date can't be before the date posted.
+   - The job type must be one of the five.
+   - Title, location, summary and "About the role" are required.
+6. **SEO:**
+   - `/careers` and every open job are in the sitemap.
+   - Job pages get their own title and description, plus **JobPosting** structured data so they can appear in Google's job search: employment type, dates, hiring company, location in Cambodia, and description with bullets.
+7. **Database:** schema version 4 adds the `careers` table. It's created automatically on the first request after upload; nothing to run by hand.
+
+**Files**
+- New:
+  - `src/pages/Careers.tsx`
+  - `src/pages/JobDetail.tsx`
+  - `src/components/JobCard.tsx`
+  - `src/components/RichText.tsx`
+- Changed:
+  - API: `public/api/lib/schema.php`, `public/api/lib/core.php`, `public/api/index.php`
+  - SEO front door: `public/index.php`
+  - App: `src/App.tsx`, `src/pageMeta.ts`, `src/data/types.ts`, `src/data/siteContent.ts`, `src/data/content.ts`
+  - Navigation: `src/components/Header.tsx`, `src/components/Footer.tsx`
+  - Dashboard: `src/admin/entities.tsx`, `src/admin/EntityManager.tsx`, `src/admin/AdminApp.tsx`, `src/admin/admin.css`
+  - Other: `src/styles/site.css`, `src/utils/seo.ts` (shared `snippet()`), `DEPLOY.md`
+- Small fix: the main menu now stays highlighted on a page's sub-pages (a news post keeps "Our content" lit, a job keeps "Careers" lit).
+
+**Checked**
+- 59 new automated checks on a separate test database: API validation, closing-date and draft filtering, redirects, 404s, JobPosting data, sitemap, Careers page filters, job page and email link, mobile layout, and the dashboard editor.
+- Existing suites still pass: pagination 19/19, news page 25/25, share 13/13, SEO 20/20.
+
+**Outside the project folder**
+- `How-the-Careers-feature-works.pdf` (in `WorldBridge2027`): a step-by-step explanation of the feature for the site owner and HR.
+- A sample job, "Senior Accountant (sample job)", was added to the local test database (`dev-data/wb.sqlite`) only, to preview the pages. Delete it from the dashboard when done.
+
+---
+
 ## 2026-12-15 — Search engine optimisation (SEO)
 
 **The problem:** the site is a React app, so every address returned the same HTML with the same title and description. Search engines and link previews read that HTML first, so every page looked identical to them.

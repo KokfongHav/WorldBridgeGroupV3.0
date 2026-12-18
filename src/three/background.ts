@@ -636,8 +636,48 @@ export function createBackground(canvas: HTMLCanvasElement): Background | null {
     };
   }
 
+  /* ---------- drift (careers): a calm, dim field of rising lights, kept away from the text ---------- */
+  function makeDrift(): SceneDef {
+    const g = new THREE.Group(), N = 480, W = 11, H = 16, D = 8;
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), sz = new Float32Array(N), speed = new Float32Array(N);
+    const a = new THREE.Color(C.blue), b = new THREE.Color(C.cyan), gc = new THREE.Color(C.gold);
+    for (let i = 0; i < N; i++) {
+      pos.set([(Math.random() - 0.5) * W, (Math.random() - 0.5) * H, (Math.random() - 0.5) * D], i * 3);
+      const c = (Math.random() < 0.05 ? gc.clone() : a.clone().lerp(b, Math.random())).multiplyScalar(0.7);
+      col.set([c.r, c.g, c.b], i * 3);
+      sz[i] = 1.8 + Math.random() * 3;
+      speed[i] = 0.12 + Math.random() * 0.25;
+    }
+    const pg = geo(pos, col, sz);
+    g.add(new THREE.Points(pg, softDot()));
+    let last = 0;
+    return {
+      obj: g,
+      // stays on the right and slightly back while the visitor scrolls
+      keys: [[0, 7, 0, 1], [1, 7, 0, 1]],
+      update(t, _p, mx, my) {
+        const dt = Math.min(0.05, t - last);
+        last = t;
+        if (!reduce) {
+          const arr = posArray(pg);
+          for (let i = 0; i < N; i++) {
+            let y = arr[i * 3 + 1] + speed[i] * dt;
+            if (y > H / 2) y -= H;
+            arr[i * 3 + 1] = y;
+            arr[i * 3] += Math.sin(t * 0.3 + i) * 0.0015;
+          }
+          pg.getAttribute('position').needsUpdate = true;
+        }
+        g.rotation.y = mx * 0.15;
+        g.rotation.x = my * 0.08;
+      },
+    };
+  }
+
   function build(type: SceneType): SceneDef {
     switch (type) {
+      case 'drift':
+        return makeDrift();
       case 'globe':
         return makeGlobe({ keys: [[0, 4.6, 0, 0.95], [0.2, -4.2, 0, 0.85], [0.45, 4.4, 0.2, 0.7], [0.7, 0, -0.5, 1.25], [1, 0, 0, 0.8]] });
       case 'focus':

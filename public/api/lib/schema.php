@@ -7,10 +7,11 @@
  *   1  first release (news with one image, separate top_stories table)
  *   2  news can have several images; top stories are news posts marked with is_top + a tag
  *   3  longer news titles (300) and certificate descriptions (500), to fit the old site's content
+ *   4  careers (job openings); the table is simply created by create_tables()
  */
 declare(strict_types=1);
 
-const WB_SCHEMA_VERSION = 3;
+const WB_SCHEMA_VERSION = 4;
 
 function create_tables(): void
 {
@@ -56,6 +57,23 @@ function create_tables(): void
             sort_order INT NOT NULL DEFAULT 0,
             $audit
         )$opts",
+        // Job openings. closing_date NULL = open until unpublished; after it, the job leaves the website by itself.
+        "CREATE TABLE IF NOT EXISTS careers (
+            id $id,
+            status VARCHAR(10) NOT NULL DEFAULT 'draft',
+            post_date DATE NOT NULL,
+            title VARCHAR(200) NOT NULL,
+            company VARCHAR(150) NOT NULL DEFAULT '',
+            location VARCHAR(150) NOT NULL DEFAULT '',
+            job_type VARCHAR(20) NOT NULL DEFAULT 'Full-time',
+            closing_date DATE NULL,
+            salary VARCHAR(100) NOT NULL DEFAULT '',
+            summary TEXT NOT NULL,
+            description TEXT NOT NULL,
+            requirements TEXT NOT NULL,
+            apply_email VARCHAR(190) NOT NULL,
+            $audit
+        )$opts",
         "CREATE TABLE IF NOT EXISTS login_attempts (
             id $id,
             ip VARCHAR(45) NOT NULL,
@@ -69,6 +87,7 @@ function create_tables(): void
     foreach ([
         'CREATE INDEX idx_news_status_date ON news (status, post_date)',
         'CREATE INDEX idx_login_ip_time ON login_attempts (ip, attempted_at)',
+        'CREATE INDEX idx_careers_status_date ON careers (status, post_date)',
     ] as $sql) {
         try {
             db()->exec($sql);

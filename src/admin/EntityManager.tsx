@@ -23,17 +23,36 @@ function Field({ f, raw, onChange, invalid }: { f: FieldDef; raw: string | strin
   else if (f.kind === 'image') control = <ImageField id={id} value={value} onChange={onChange} invalid={invalid} />;
   else if (f.kind === 'textarea')
     control = <textarea id={id} rows={f.rows ?? 4} maxLength={f.max} value={value} className={cx(invalid && 'adm-invalid')} onChange={(e) => onChange(e.target.value)} />;
+  else if (f.kind === 'select')
+    control = (
+      <select id={id} value={value} className={cx(invalid && 'adm-invalid')} onChange={(e) => onChange(e.target.value)}>
+        {(f.options ?? []).map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    );
   else
     control = (
-      <input
-        id={id}
-        type={f.kind === 'url' ? 'url' : f.kind}
-        maxLength={f.max}
-        value={value}
-        className={cx(invalid && 'adm-invalid')}
-        placeholder={f.kind === 'url' ? 'https://' : undefined}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <>
+        <input
+          id={id}
+          type={f.kind === 'url' ? 'url' : f.kind}
+          maxLength={f.max}
+          value={value}
+          className={cx(invalid && 'adm-invalid')}
+          placeholder={f.kind === 'url' ? 'https://' : f.kind === 'email' ? 'name@company.com' : undefined}
+          list={f.suggest ? `${id}-list` : undefined}
+          autoComplete={f.suggest ? 'off' : undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {f.suggest && (
+          <datalist id={`${id}-list`}>
+            {f.suggest.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        )}
+      </>
     );
   return (
     <div className="adm-field">
@@ -122,6 +141,7 @@ export default function EntityManager({ cfg }: { cfg: EntityConfig }) {
       const payload = toPayload(cfg, editing.values, status);
       if (editing.id === null) await api('POST', cfg.path, payload);
       else await api('PUT', `${cfg.path}/${editing.id}`, payload);
+      cfg.onSaved?.(editing.values);
       setEditing(null);
       setToast(status === 'published' ? 'Published. It’s now live on the website.' : 'Saved as a draft. It isn’t on the website yet.');
       await load();

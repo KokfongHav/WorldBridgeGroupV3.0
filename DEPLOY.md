@@ -97,6 +97,7 @@ New news posts are added to the sitemap automatically when they're published. Go
 | Add a news post | **News → + New news post**, fill it in, then **Publish** (or **Save draft** to finish later) |
 | Add photos to a post | In the post's **Images** box, click **Add images** (you can pick several at once). The first image is the cover; use the arrows and ★ to reorder. |
 | Feature a post as a top story | **Top stories → + Add top story**, pick the news post, give it a tag (e.g. Logistics). **Remove** takes it off the top stories but keeps the post. |
+| Post a job opening | **Job openings → + New job opening**, fill it in, then **Publish**. Candidates press **Apply by email** and send their CV to the application email you enter. With a closing date, the job leaves the site by itself after that day. |
 | Take something off the site without deleting it | Click **Unpublish**. It moves back to drafts. |
 | Add an editor | **Users → + Add user**. A password is generated; send it to them securely and ask them to change it under **My account**. |
 | Reset someone's forgotten password | **Users → Edit**, type a new password, **Save** |

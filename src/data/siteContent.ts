@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { CERTIFICATES, NEWS, TOP_STORIES } from './content';
-import type { Certificate, NewsPost, TopStory } from './types';
+import type { Certificate, Job, NewsPost, TopStory } from './types';
 
 /**
  * News, top stories and certificates for the public site.
@@ -13,12 +13,18 @@ export interface SiteContent {
   news: NewsPost[];
   stories: TopStory[];
   certificates: Certificate[];
+  /** Open positions (the server leaves out drafts and jobs past their closing date). */
+  careers: Job[];
 }
 
 interface ApiContent {
   news: { id: number; postDate: string; title: string; summary: string; body: string; images: string[]; isTop: boolean; topTag: string }[];
   stories: { id: number; postDate: string; tag: string; title: string }[];
   certificates: { id: number; title: string; image: string }[];
+  careers?: {
+    id: number; postDate: string; title: string; company: string; location: string; jobType: string; closingDate: string;
+    salary: string; summary: string; description: string; requirements: string; applyEmail: string;
+  }[];
 }
 
 /** Splits the dashboard's plain-text body into paragraphs at blank lines. */
@@ -44,11 +50,26 @@ export const fromApi = (d: ApiContent): Omit<SiteContent, 'status'> => ({
   })),
   stories: d.stories.map((s) => ({ id: s.id, date: s.postDate, tag: s.tag, title: s.title })),
   certificates: d.certificates.map((c) => ({ id: c.id, src: c.image, alt: c.title })),
+  careers: (d.careers ?? []).map((j) => ({
+    id: j.id,
+    date: j.postDate,
+    title: j.title,
+    company: j.company,
+    location: j.location,
+    type: j.jobType,
+    closing: j.closingDate ?? '',
+    salary: j.salary,
+    summary: j.summary,
+    description: j.description,
+    requirements: j.requirements,
+    email: j.applyEmail,
+  })),
 });
 
-const FALLBACK: Omit<SiteContent, 'status'> = { news: NEWS, stories: TOP_STORIES, certificates: CERTIFICATES };
+// Without the API there are no jobs to show (the Careers page then says so).
+const FALLBACK: Omit<SiteContent, 'status'> = { news: NEWS, stories: TOP_STORIES, certificates: CERTIFICATES, careers: [] };
 
-let state: SiteContent = { status: 'loading', news: [], stories: [], certificates: [] };
+let state: SiteContent = { status: 'loading', news: [], stories: [], certificates: [], careers: [] };
 let started = false;
 const listeners = new Set<() => void>();
 

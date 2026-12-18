@@ -64,6 +64,8 @@ export default function AdminApp() {
           <NavLink to="/admin/news">News</NavLink>
           <NavLink to="/admin/stories">Top stories</NavLink>
           <NavLink to="/admin/certificates">Recognition</NavLink>
+          <div className="adm-nav-label">Careers page</div>
+          <NavLink to="/admin/careers">Job openings</NavLink>
           <div className="adm-nav-label">Settings</div>
           {me.role === 'admin' && <NavLink to="/admin/users">Users</NavLink>}
           <NavLink to="/admin/account">My account</NavLink>

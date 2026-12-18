@@ -136,5 +136,11 @@ export const SOCIAL = {
   instagram: 'https://www.instagram.com/worldbridge_group',
 };
 
+/** Same list and order as WB_JOB_TYPES in public/api/lib/core.php. */
+export const JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary'] as const;
+
+/** A job's company line: the company, or the group when none was given. */
+export const jobCompany = (job: { company: string }) => job.company || 'WorldBridge Group';
+
 export const formatDate = (iso: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });

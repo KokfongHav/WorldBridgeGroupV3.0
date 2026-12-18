@@ -8,6 +8,7 @@ declare(strict_types=1);
 const WB_ROLES = ['admin', 'editor'];
 const WB_STATUSES = ['draft', 'published'];
 const WB_SESSION_IDLE = 8 * 3600; // log out after 8 hours of inactivity
+const WB_JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary'];
 
 /* ---------------- config ---------------- */
 
@@ -241,6 +242,38 @@ function v_date(array $in, string $key, string $label): string
         fail(422, "$label must be a valid date.", ['field' => $key]);
     }
     return $v;
+}
+
+/** An optional date: '' (or missing) gives null. */
+function v_date_optional(array $in, string $key, string $label): ?string
+{
+    $v = $in[$key] ?? '';
+    return ($v === '' || $v === null) ? null : v_date($in, $key, $label);
+}
+
+function v_email(array $in, string $key, bool $required, string $label): string
+{
+    $v = strtolower(v_string($in, $key, 190, $required, $label));
+    if ($v !== '' && !filter_var($v, FILTER_VALIDATE_EMAIL)) {
+        fail(422, "$label must be a valid email address.", ['field' => $key]);
+    }
+    return $v;
+}
+
+/** One of a fixed list of values. */
+function v_choice(array $in, string $key, array $choices, string $label): string
+{
+    $v = $in[$key] ?? '';
+    if (!is_string($v) || !in_array($v, $choices, true)) {
+        fail(422, "Choose a $label.", ['field' => $key]);
+    }
+    return $v;
+}
+
+/** Today's date in Cambodia (closing dates count to the end of that day there). */
+function site_today(): string
+{
+    return (new DateTimeImmutable('now', new DateTimeZone('Asia/Phnom_Penh')))->format('Y-m-d');
 }
 
 /** An uploaded image path (/uploads/...) or an https:// URL. */

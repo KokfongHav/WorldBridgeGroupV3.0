@@ -14,6 +14,15 @@ export interface Seo {
   noindex?: boolean;
 }
 
+/** Shortens text for a meta description (same rule as snippet() in public/index.php). */
+export function snippet(text: string, max = 160) {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[ ,.;:]+$/, '') + '…';
+}
+
 /** Default link-preview picture (same as SITE_LOGO in public/index.php). */
 const SITE_IMAGE = 'https://worldbridge.com.kh/assets/Images/Elements/WBGroupOfCompanies.png';
 

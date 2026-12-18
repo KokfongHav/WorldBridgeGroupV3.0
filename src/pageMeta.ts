@@ -14,6 +14,7 @@ export const PATHS = {
   who: '/who-we-are',
   business: '/our-business',
   content: '/our-content',
+  careers: '/careers',
   contact: '/contact',
 } as const;
 
@@ -45,6 +46,12 @@ export const PAGE_META: Record<string, PageMeta> = {
     title: 'Our content · WorldBridge Group',
     description: 'News, top stories and recognition from WorldBridge Group and its companies across Cambodia.',
     scene: 'wave',
+  },
+  [PATHS.careers]: {
+    title: 'Careers · WorldBridge Group',
+    description:
+      'Join WorldBridge Group. See open positions across our companies in Cambodia, from logistics and banking to real estate, hospitality and media, and apply by email.',
+    scene: 'drift',
   },
   [PATHS.contact]: {
     title: 'Contact · WorldBridge Group',
@@ -83,9 +90,17 @@ export const newsPath = (post: { id?: number; title: string }) => {
   return `${NEWS_BASE}/${post.id}${slug ? `-${slug}` : ''}`;
 };
 
-/** Placeholder for news posts; NewsDetail fills in the post's own title and description. */
+/** Address of a job opening's own page: /careers/7-senior-accountant */
+export const jobPath = (job: { id: number; title: string }) => {
+  const slug = slugify(job.title);
+  return `${PATHS.careers}/${job.id}${slug ? `-${slug}` : ''}`;
+};
+
+/** Placeholders for news posts and jobs; their pages fill in their own title and description. */
 const NEWS_META: PageMeta = { title: 'News · WorldBridge Group', description: PAGE_META[PATHS.content].description, scene: 'wave' };
+const JOB_META: PageMeta = { title: 'Careers · WorldBridge Group', description: PAGE_META[PATHS.careers].description, scene: 'drift' };
 
 /** Meta for any path (always the same object for the same kind of page). */
 export const metaFor = (pathname: string): PageMeta =>
-  PAGE_META[pathname] ?? (pathname.startsWith(NEWS_BASE + '/') ? NEWS_META : NOT_FOUND_META);
+  PAGE_META[pathname] ??
+  (pathname.startsWith(NEWS_BASE + '/') ? NEWS_META : pathname.startsWith(PATHS.careers + '/') ? JOB_META : NOT_FOUND_META);

@@ -4,7 +4,7 @@
  *
  * Public:   GET  /api/public/content
  * Auth:     POST /api/auth/login · POST /api/auth/logout · GET /api/auth/me · POST /api/auth/password
- * Content:  GET|POST /api/{news|certificates} · PUT|DELETE /api/{type}/{id}   (editors and admins)
+ * Content:  GET|POST /api/{news|certificates|careers} · PUT|DELETE /api/{type}/{id}   (editors and admins)
  * Top:      GET /api/stories · PUT|DELETE /api/stories/{newsId}   (mark/unmark a news post as a top story)
  * Uploads:  POST /api/upload   (multipart, field "file")
  * Users:    GET|POST /api/users · PUT|DELETE /api/users/{id}   (admins only)
@@ -63,6 +63,36 @@ function entity_types(): array
             ],
             'out' => fn(array $r) => [
                 'title' => $r['title'], 'image' => $r['image'], 'sortOrder' => (int) $r['sort_order'],
+            ],
+        ],
+        'careers' => [
+            'table' => 'careers',
+            'order' => 'post_date DESC, id DESC',
+            'fields' => function (array $in) {
+                $posted = v_date($in, 'postDate', 'Date posted');
+                $closing = v_date_optional($in, 'closingDate', 'Closing date');
+                if ($closing !== null && $closing < $posted) {
+                    fail(422, 'The closing date can’t be before the date posted.', ['field' => 'closingDate']);
+                }
+                return [
+                    'post_date' => $posted,
+                    'title' => v_string($in, 'title', 200, true, 'Job title'),
+                    'company' => v_string($in, 'company', 150, false, 'Company'),
+                    'location' => v_string($in, 'location', 150, true, 'Location'),
+                    'job_type' => v_choice($in, 'jobType', WB_JOB_TYPES, 'job type'),
+                    'closing_date' => $closing,
+                    'salary' => v_string($in, 'salary', 100, false, 'Salary'),
+                    'summary' => v_string($in, 'summary', 600, true, 'Summary'),
+                    'description' => v_string($in, 'description', 20000, true, 'About the role'),
+                    'requirements' => v_string($in, 'requirements', 20000, false, 'Requirements'),
+                    'apply_email' => v_email($in, 'applyEmail', true, 'Application email'),
+                ];
+            },
+            'out' => fn(array $r) => [
+                'postDate' => $r['post_date'], 'title' => $r['title'], 'company' => $r['company'],
+                'location' => $r['location'], 'jobType' => $r['job_type'], 'closingDate' => $r['closing_date'] ?? '',
+                'salary' => $r['salary'], 'summary' => $r['summary'], 'description' => $r['description'],
+                'requirements' => $r['requirements'], 'applyEmail' => $r['apply_email'],
             ],
         ],
     ];
@@ -136,6 +166,9 @@ function public_content(): void
         $rows = db()->query("SELECT * FROM {$type['table']} WHERE status = 'published' ORDER BY {$type['order']}")->fetchAll();
         $out[$name] = array_map(fn($r) => ['id' => (int) $r['id']] + ($type['out'])($r), $rows);
     }
+    // Jobs past their closing date leave the website by themselves (they stay in the dashboard).
+    $today = site_today();
+    $out['careers'] = array_values(array_filter($out['careers'], fn($j) => $j['closingDate'] === '' || $j['closingDate'] >= $today));
     // Top stories are published news posts that editors have marked as top stories.
     $out['stories'] = array_map(fn($n) => ['id' => $n['id'], 'postDate' => $n['postDate'], 'tag' => $n['topTag'], 'title' => $n['title']],
         array_values(array_filter($out['news'], fn($n) => $n['isTop'])));

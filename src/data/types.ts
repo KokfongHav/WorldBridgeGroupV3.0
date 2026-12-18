@@ -53,9 +53,25 @@ export interface Certificate {
   alt: string;
 }
 
+/** An open position on the Careers page. Text fields are plain text: blank lines split paragraphs, "- " starts a bullet. */
+export interface Job {
+  id: number;
+  date: string; // ISO yyyy-mm-dd, date posted
+  title: string;
+  company: string;
+  location: string;
+  type: string; // Full-time, Part-time, Contract, Internship, Temporary
+  closing: string; // ISO date, or '' when there's no closing date
+  salary: string;
+  summary: string;
+  description: string;
+  requirements: string;
+  email: string;
+}
+
 export interface Milestone {
   year: string;
   items: string[];
 }
 
-export type SceneType = 'city' | 'logo' | 'constellation' | 'wave' | 'focus' | 'globe' | 'helix';
+export type SceneType = 'city' | 'logo' | 'constellation' | 'wave' | 'focus' | 'globe' | 'helix' | 'drift';

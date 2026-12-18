@@ -7,16 +7,7 @@ import { CtaBand, Lightbox, NewsArticle } from '../components/Blocks';
 import { postImages, useSiteContent } from '../data/siteContent';
 import { formatDate } from '../data/content';
 import { newsPath, NOT_FOUND_META, PATHS } from '../pageMeta';
-import { applySeo } from '../utils/seo';
-
-/** Shortens text for the meta description (same rule as snippet() in public/index.php). */
-function snippet(text: string, max = 160) {
-  const t = text.replace(/\s+/g, ' ').trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[ ,.;:]+$/, '') + '…';
-}
+import { applySeo, snippet } from '../utils/seo';
 import type { NewsPost } from '../data/types';
 
 /** One news post on its own page: /our-content/news/12-post-title */
