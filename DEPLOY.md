@@ -29,6 +29,7 @@ Note the full database name, user name and password.
 3. Paste in the contents of `dist/api/config.sample.php` (after you build, see step 4), then fill in:
    - `name`, `user` and `pass`: the database details from step 1, including the prefix.
    - `setup_key`: any long random text you choose (20+ characters). You'll type it once in step 5.
+   - `site_url`: the site's main address exactly as you want it in Google, e.g. `https://www.worldbridge.com.kh` (no slash at the end). Used for the sitemap, canonical links and link previews.
 
 Keeping this file outside `public_html` means it can never be downloaded from the web.
 
@@ -74,6 +75,18 @@ This creates the database tables and your admin account. It also copies the site
 Go to **`https://your-domain/admin`** and log in. Use **Users** to add accounts for other editors.
 
 > Make sure the site uses **https** (cPanel **SSL/TLS Status → Run AutoSSL**), so passwords are never sent unencrypted.
+
+### 7. Search engines
+
+1. **Use one address.** Once https works, open `public_html/.htaccess` and remove the `#` from the three lines under "Optional: one address for the whole site". This sends `http://` visitors to `https://`. Make sure `site_url` in `wb-config.php` uses the same address (with or without `www`) that people actually reach.
+2. **Check it.** Visit `https://your-domain/robots.txt` and `https://your-domain/sitemap.xml`. The sitemap should list the 5 pages plus every published news post, all on your real domain.
+3. **Tell Google.** Go to [Google Search Console](https://search.google.com/search-console):
+   - Add the domain and verify it. The **DNS record** method is easiest from cPanel **Zone Editor**.
+   - Open **Sitemaps** and submit `sitemap.xml`.
+4. **Tell Bing.** Optionally, do the same in [Bing Webmaster Tools](https://www.bing.com/webmasters), which can import the settings from Google Search Console.
+5. **Test a post.** Paste a news post's address into Google's [Rich Results Test](https://search.google.com/test/rich-results); it should find **Article** and **Breadcrumbs**. Then paste the same address into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) to see the link preview.
+
+New news posts are added to the sitemap automatically when they're published. Google usually picks them up within days.
 
 ---
 

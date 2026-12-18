@@ -22,6 +22,10 @@ return [
     // first admin account before you do. Use any long random text (20+ characters).
     'setup_key' => 'replace-with-a-long-random-secret',
 
+    // The site's main address, exactly as you want it in Google (https, with or without www),
+    // no slash at the end. Used for the sitemap, canonical addresses and link previews.
+    'site_url' => 'https://www.example.com',
+
     // Largest image editors can upload, in MB. The server's own upload_max_filesize
     // (cPanel > MultiPHP INI Editor) must be at least this big.
     'max_upload_mb' => 5,

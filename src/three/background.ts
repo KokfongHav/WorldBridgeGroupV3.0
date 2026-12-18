@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 import { buildBridge, buildPeak, type Landmark } from './landmarks';
 import type { SceneType } from '../data/types';
-
-/** Shared with the Our business page: which division node to highlight (-1 = none). */
-export const sceneState = { bizIndex: -1 };
+import { sceneState } from './sceneState';
 
 export interface Background {
   setScene(type: SceneType): void;

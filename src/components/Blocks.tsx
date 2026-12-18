@@ -127,61 +127,75 @@ export function Card({ index, icon, title, text, num, to }: CardProps) {
   );
 }
 
-/* ---------- news post with "read more" ---------- */
+/* ---------- news card ---------- */
 
 interface NewsArticleProps {
   post: NewsPost;
   variant?: 'big' | 'wide';
-  /** Controlled open state (optional). Without it the card manages its own "Read more". */
-  open?: boolean;
-  onToggle?: (open: boolean) => void;
+  /**
+   * The post's own page. With it the photo, headline and "Read more" link there (the public site).
+   * Without it "Read more" expands the card in place (the dashboard preview).
+   */
+  to?: string;
 }
 
-export function NewsArticle({ post, variant, open: openProp, onToggle }: NewsArticleProps) {
+export function NewsArticle({ post, variant, to }: NewsArticleProps) {
   const [ref, shown] = useReveal<HTMLElement>();
-  const [openState, setOpenState] = useState(false);
+  const [open, setOpen] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
-  const open = openProp ?? openState;
-  const toggle = () => (onToggle ? onToggle(!open) : setOpenState((o) => !o));
 
   const images = postImages(post);
   const cover = images[0];
   const gallery = images.slice(1);
   const hasMore = post.full.length > 0 || gallery.length > 0;
+  const coverImg = cover && !coverFailed && <img loading="lazy" src={cover} alt="" onError={() => setCoverFailed(true)} />;
 
   return (
     <article ref={ref} id={post.id ? `news-${post.id}` : undefined} className={cx('post rv', variant, open && 'open', shown && 'in')}>
       <div className="img">
-        {cover && !coverFailed && (
-          <button type="button" className="cover" aria-label="View photos" onClick={() => setViewing(0)}>
-            <img loading="lazy" src={cover} alt="" onError={() => setCoverFailed(true)} />
-          </button>
-        )}
+        {coverImg &&
+          (to ? (
+            <TLink className="cover" to={to} tabIndex={-1} aria-hidden="true">
+              {coverImg}
+            </TLink>
+          ) : (
+            <button type="button" className="cover" aria-label="View photos" onClick={() => setViewing(0)}>
+              {coverImg}
+            </button>
+          ))}
         {images.length > 1 && <span className="count">{images.length} photos</span>}
       </div>
       <div className="body">
         <time dateTime={post.date}>{formatDate(post.date)}</time>
-        <h3>{post.title}</h3>
+        <h3>{to ? <TLink to={to}>{post.title}</TLink> : post.title}</h3>
         {post.summary && <p>{post.summary}</p>}
-        <div className="full">
-          {post.full.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          {gallery.length > 0 && (
-            <div className="gallery">
-              {gallery.map((src, i) => (
-                <button type="button" key={src} aria-label={`View photo ${i + 2} of ${images.length}`} onClick={() => setViewing(i + 1)}>
-                  <img loading="lazy" src={src} alt="" />
-                </button>
+        {to ? (
+          <TLink className="more" to={to}>
+            Read more →
+          </TLink>
+        ) : (
+          <>
+            <div className="full">
+              {post.full.map((p, i) => (
+                <p key={i}>{p}</p>
               ))}
+              {gallery.length > 0 && (
+                <div className="gallery">
+                  {gallery.map((src, i) => (
+                    <button type="button" key={src} aria-label={`View photo ${i + 2} of ${images.length}`} onClick={() => setViewing(i + 1)}>
+                      <img loading="lazy" src={src} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        {hasMore && (
-          <button className="more" onClick={toggle}>
-            {open ? 'Show less ↑' : 'Read more →'}
-          </button>
+            {hasMore && (
+              <button className="more" onClick={() => setOpen((o) => !o)}>
+                {open ? 'Show less ↑' : 'Read more →'}
+              </button>
+            )}
+          </>
         )}
       </div>
       {viewing !== null && <Lightbox images={images} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} title={post.title} />}
@@ -245,28 +259,14 @@ export function Lightbox({ images, index, onIndex, onClose, title }: LightboxPro
 
 /* ---------- top story card ---------- */
 
-/** A top story card. With `onOpen`, its headline opens the full news post. */
-export function StoryCard({ story, onOpen }: { story: TopStory; onOpen?: () => void }) {
+/** A top story card. With `to`, its headline links to the news post's page. */
+export function StoryCard({ story, to }: { story: TopStory; to?: string }) {
   const [ref, shown] = useReveal<HTMLElement>();
   return (
     <article ref={ref} className={cx('story glass rv', shown && 'in')}>
       <div>
         <div className="tag">{story.tag}</div>
-        <h3>
-          {onOpen && story.id ? (
-            <a
-              href={`#news-${story.id}`}
-              onClick={(e) => {
-                e.preventDefault();
-                onOpen();
-              }}
-            >
-              {story.title}
-            </a>
-          ) : (
-            story.title
-          )}
-        </h3>
+        <h3>{to ? <TLink to={to}>{story.title}</TLink> : story.title}</h3>
       </div>
       <time dateTime={story.date}>{formatDate(story.date)}</time>
     </article>
@@ -275,11 +275,19 @@ export function StoryCard({ story, onOpen }: { story: TopStory; onOpen?: () => v
 
 /* ---------- certificate ---------- */
 
-export function CertCard({ cert }: { cert: Certificate }) {
+export function CertCard({ cert, onOpen }: { cert: Certificate; onOpen?: () => void }) {
   const [failed, setFailed] = useState(false);
+  if (failed) return <Reveal className="cert empty">{cert.alt}</Reveal>;
+  const img = <img loading="lazy" src={cert.src} alt={cert.alt} onError={() => setFailed(true)} />;
   return (
-    <Reveal className={cx('cert', failed && 'empty')}>
-      {failed ? cert.alt : <img loading="lazy" src={cert.src} alt={cert.alt} onError={() => setFailed(true)} />}
+    <Reveal className="cert">
+      {onOpen ? (
+        <button type="button" className="cert-open" onClick={onOpen} aria-label={`View certificate: ${cert.alt}`}>
+          {img}
+        </button>
+      ) : (
+        img
+      )}
     </Reveal>
   );
 }

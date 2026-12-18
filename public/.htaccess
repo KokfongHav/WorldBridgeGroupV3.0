@@ -1,29 +1,56 @@
 # WorldBridge site on cPanel (Apache / LiteSpeed)
 Options -Indexes
+# The home page goes through index.php too (it adds the page's title and search-engine tags).
+DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # --- Optional: one address for the whole site (good for search rankings). ---
+  # Once SSL is active, remove the # from the next 3 lines to send http:// visitors to https://.
+  # RewriteCond %{HTTPS} off
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # To always use www (or never), see DEPLOY.md, "Search engines".
+
   # The API has its own rules in api/.htaccess.
   RewriteRule ^api/ - [L]
+
+  # Someone typing /index.php or /index.html gets the clean address.
+  RewriteCond %{THE_REQUEST} \s/index\.(php|html)[\s?]
+  RewriteRule ^ / [L,R=301]
 
   # Real files and folders (scripts, styles, uploaded images) are served as they are.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Every other address (/our-business, /admin, ...) is handled by the React app.
-  RewriteRule ^ index.html [L]
+  # Every other address (/our-business, /our-content/news/12-..., /sitemap.xml, /robots.txt, /admin)
+  # goes to index.php, which sends the React app with the right title and tags for that page.
+  RewriteRule ^ index.php [L]
 </IfModule>
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   # Built files have content hashes in their names, so they can be cached for a long time.
-  <FilesMatch "^index-.*\.(js|css)$">
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "^index\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  # Faster repeat visits (page speed is part of search ranking). Uploaded photos never change name.
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript application/json application/xml image/svg+xml
 </IfModule>

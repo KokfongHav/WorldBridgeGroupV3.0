@@ -259,7 +259,7 @@ function v_image(array $in, string $key, bool $required, string $label): string
 }
 
 /** A list of images (uploaded paths or https:// links), in display order. */
-function v_images(array $in, string $key, string $label, int $max = 20): array
+function v_images(array $in, string $key, string $label, int $max = 50): array
 {
     $v = $in[$key] ?? [];
     if (!is_array($v) || !array_is_list($v)) {

@@ -37,10 +37,10 @@ function entity_types(): array
             'table' => 'news',
             'order' => 'post_date DESC, id DESC',
             'fields' => function (array $in) {
-                $images = v_images($in, 'images', 'Images');
+                $images = v_images($in, 'images', 'Images', 50);
                 return [
                     'post_date' => v_date($in, 'postDate', 'Date'),
-                    'title' => v_string($in, 'title', 200, true, 'Title'),
+                    'title' => v_string($in, 'title', 300, true, 'Title'),
                     'summary' => v_string($in, 'summary', 1500, true, 'Summary'),
                     'body' => v_string($in, 'body', 30000, false, 'Full story'),
                     'images' => encode_images($images),
@@ -57,7 +57,7 @@ function entity_types(): array
             'table' => 'certificates',
             'order' => 'sort_order ASC, id ASC',
             'fields' => fn(array $in) => [
-                'title' => v_string($in, 'title', 200, true, 'Description'),
+                'title' => v_string($in, 'title', 500, true, 'Description'),
                 'image' => v_image($in, 'image', true, 'Image'),
                 'sort_order' => (int) ($in['sortOrder'] ?? 0),
             ],

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { scrollToHash } from '../utils/scroll';
 import Reveal from '../components/Reveal';
-import { CertCard, CtaBand, NewsArticle, PageHero, StoryCard } from '../components/Blocks';
+import { CertCard, CtaBand, Lightbox, NewsArticle, PageHero, StoryCard } from '../components/Blocks';
+import Pagination from '../components/Pagination';
 import { cx } from '../hooks/useReveal';
 import { useSiteContent } from '../data/siteContent';
+import { newsPath, PATHS } from '../pageMeta';
 import type { NewsKind } from '../data/types';
 
 type Filter = 'all' | NewsKind;
@@ -15,31 +18,45 @@ const FILTERS: { f: Filter; label: string }[] = [
   { f: 'cert', label: 'Recognition' },
 ];
 
-const hashNewsId = () => {
-  const m = window.location.hash.match(/^#news-(\d+)$/);
-  return m ? Number(m[1]) : null;
-};
+// 1 wide post + 8 in two columns; 4 rows of 3 certificates.
+const NEWS_PER_PAGE = 9;
+const CERTS_PER_PAGE = 12;
+
+const pageCount = (n: number, per: number) => Math.max(1, Math.ceil(n / per));
+const clamp = (p: number, total: number) => Math.min(Math.max(1, p), total);
 
 export default function OurContent() {
   const [filter, setFilter] = useState<Filter>('all');
-  const { status, news, stories, certificates } = useSiteContent();
-  // The news post that's expanded because someone followed a link to it (#news-12) or clicked a top story.
-  const [openId, setOpenId] = useState<number | null>(hashNewsId);
-  const [openCount, setOpenCount] = useState(0);
+  const { news, stories, certificates } = useSiteContent();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [certPage, setCertPage] = useState(1);
+  // Index (into all certificates) of the one open full-screen.
+  const [viewingCert, setViewingCert] = useState<number | null>(null);
 
-  const openPost = (id: number) => {
-    setFilter((f) => (f === 'all' || f === 'news' ? f : 'all'));
-    setOpenId(id);
-    setOpenCount((c) => c + 1);
-    window.history.replaceState(window.history.state, '', `#news-${id}`);
+  // The news page lives in the address (?page=3) so Back from a post returns to the same page.
+  const newsPages = pageCount(news.length, NEWS_PER_PAGE);
+  const newsPage = clamp(Number(params.get('page')) || 1, newsPages);
+  const newsStart = (newsPage - 1) * NEWS_PER_PAGE;
+  const pageNews = news.slice(newsStart, newsStart + NEWS_PER_PAGE);
+  const goToNewsPage = (p: number) =>
+    navigate(`${PATHS.content}${p > 1 ? `?page=${p}` : ''}#recent-news`);
+
+  const certPages = pageCount(certificates.length, CERTS_PER_PAGE);
+  const certPageNow = clamp(certPage, certPages);
+  const certStart = (certPageNow - 1) * CERTS_PER_PAGE;
+  const pageCerts = certificates.slice(certStart, certStart + CERTS_PER_PAGE);
+  const goToCertPage = (p: number) => {
+    setCertPage(p);
+    window.setTimeout(() => scrollToHash('recognition'), 0);
   };
 
-  // Scroll to the opened post once it's on the page (content may still be loading on arrival).
-  useEffect(() => {
-    if (openId === null || status === 'loading') return;
-    const t = window.setTimeout(() => scrollToHash(`news-${openId}`), 60);
-    return () => window.clearTimeout(t);
-  }, [openId, openCount, status]);
+  // Old links to a post on this page (#news-12) now go to the post's own page.
+  const oldLink = hash.match(/^#news-(\d+)$/);
+  const linked = oldLink && news.find((p) => p.id === Number(oldLink[1]));
+  if (linked) return <Navigate to={newsPath(linked)} replace />;
+
   const show = (kind: NewsKind, count: number) =>
     count > 0 && (filter === 'all' || filter === kind) ? undefined : { display: 'none' };
 
@@ -71,33 +88,54 @@ export default function OurContent() {
             <Reveal className="eyebrow">Top stories</Reveal>
             <div className="stories" style={{ marginBottom: 90 }}>
               {stories.map((s) => (
-                <StoryCard key={s.id ?? s.title} story={s} onOpen={s.id ? () => openPost(s.id!) : undefined} />
-              ))}
-            </div>
-          </div>
-
-          <div style={show('news', news.length)}>
-            <Reveal className="eyebrow">Recent news</Reveal>
-            <div className="news" style={{ marginBottom: 90 }}>
-              {news.map((post, i) => (
-                <NewsArticle
-                  key={post.id ?? post.title}
-                  post={post}
-                  variant={i === 0 ? 'wide' : undefined}
-                  open={post.id !== undefined && post.id === openId ? true : undefined}
-                  onToggle={post.id !== undefined && post.id === openId ? () => setOpenId(null) : undefined}
+                <StoryCard
+                  key={s.id ?? s.title}
+                  story={s}
+                  to={s.id ? newsPath({ id: s.id, title: s.title }) : undefined}
                 />
               ))}
             </div>
           </div>
 
-          <div style={show('cert', certificates.length)}>
-            <Reveal className="eyebrow">Recognition</Reveal>
-            <div className="certs">
-              {certificates.map((c) => (
-                <CertCard key={c.id ?? c.src} cert={c} />
+          <div id="recent-news" className="page-section" style={show('news', news.length)}>
+            <Reveal className="eyebrow">Recent news</Reveal>
+            <div className="news">
+              {pageNews.map((post, i) => (
+                <NewsArticle
+                  key={post.id ?? post.title}
+                  post={post}
+                  variant={newsPage === 1 && i === 0 ? 'wide' : undefined}
+                  to={post.id ? newsPath(post) : undefined}
+                />
               ))}
             </div>
+            <Pagination
+              page={newsPage}
+              total={newsPages}
+              label="News pages"
+              onChange={goToNewsPage}
+              href={(p) => `${PATHS.content}${p > 1 ? `?page=${p}` : ''}`}
+            />
+            <div style={{ height: 90 }} />
+          </div>
+
+          <div id="recognition" className="page-section" style={show('cert', certificates.length)}>
+            <Reveal className="eyebrow">Recognition</Reveal>
+            <div className="certs">
+              {pageCerts.map((c, i) => (
+                <CertCard key={c.id ?? c.src} cert={c} onOpen={() => setViewingCert(certStart + i)} />
+              ))}
+            </div>
+            {viewingCert !== null && certificates[viewingCert] && (
+              <Lightbox
+                images={certificates.map((c) => c.src)}
+                index={viewingCert}
+                onIndex={setViewingCert}
+                onClose={() => setViewingCert(null)}
+                title={certificates[viewingCert].alt}
+              />
+            )}
+            <Pagination page={certPageNow} total={certPages} label="Recognition pages" onChange={goToCertPage} />
           </div>
         </div>
       </section>

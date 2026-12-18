@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { api, ApiError } from '../api/client';
 
 const MAX_MB = 5;
-const MAX_IMAGES = 20;
+const MAX_IMAGES = 50;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 interface Props {
@@ -22,7 +22,7 @@ export default function GalleryField({ id, value, onChange, invalid }: Props) {
   const upload = async (files: File[]) => {
     const problems: string[] = [];
     const room = MAX_IMAGES - value.length;
-    if (files.length > room) problems.push(`Only ${room} more image${room === 1 ? '' : 's'} can be added (20 at most).`);
+    if (files.length > room) problems.push(`Only ${room} more image${room === 1 ? '' : 's'} can be added (${MAX_IMAGES} at most).`);
     const ok = files.slice(0, Math.max(0, room)).filter((f) => {
       if (!TYPES.includes(f.type)) return problems.push(`${f.name}: choose a JPG, PNG, WebP or GIF image.`), false;
       if (f.size > MAX_MB * 1024 * 1024) return problems.push(`${f.name} is ${(f.size / 1048576).toFixed(1)} MB; the limit is ${MAX_MB} MB.`), false;
@@ -60,7 +60,7 @@ export default function GalleryField({ id, value, onChange, invalid }: Props) {
     const url = link.trim();
     if (!/^https:\/\/\S+$/i.test(url)) return setErrors(['Image links must start with https://']);
     if (value.includes(url)) return setErrors(['That image is already in the list.']);
-    if (value.length >= MAX_IMAGES) return setErrors(['A post can have at most 20 images.']);
+    if (value.length >= MAX_IMAGES) return setErrors([`A post can have at most ${MAX_IMAGES} images.`]);
     onChange([...value, url]);
     setLink('');
     setErrors([]);

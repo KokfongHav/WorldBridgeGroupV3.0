@@ -6,10 +6,11 @@
  * Schema versions:
  *   1  first release (news with one image, separate top_stories table)
  *   2  news can have several images; top stories are news posts marked with is_top + a tag
+ *   3  longer news titles (300) and certificate descriptions (500), to fit the old site's content
  */
 declare(strict_types=1);
 
-const WB_SCHEMA_VERSION = 2;
+const WB_SCHEMA_VERSION = 3;
 
 function create_tables(): void
 {
@@ -38,7 +39,7 @@ function create_tables(): void
             id $id,
             status VARCHAR(10) NOT NULL DEFAULT 'draft',
             post_date DATE NOT NULL,
-            title VARCHAR(200) NOT NULL,
+            title VARCHAR(300) NOT NULL,
             summary TEXT NOT NULL,
             body TEXT NOT NULL,
             image VARCHAR(500) NOT NULL DEFAULT '',
@@ -50,7 +51,7 @@ function create_tables(): void
         "CREATE TABLE IF NOT EXISTS certificates (
             id $id,
             status VARCHAR(10) NOT NULL DEFAULT 'draft',
-            title VARCHAR(200) NOT NULL,
+            title VARCHAR(500) NOT NULL,
             image VARCHAR(500) NOT NULL,
             sort_order INT NOT NULL DEFAULT 0,
             $audit
@@ -98,6 +99,9 @@ function ensure_schema(): void
     if ($version < 2) {
         migrate_v2();
     }
+    if ($version < 3) {
+        migrate_v3();
+    }
     db()->prepare("DELETE FROM meta WHERE name = 'schema'")->execute();
     db()->prepare("INSERT INTO meta (name, value) VALUES ('schema', ?)")->execute([(string) WB_SCHEMA_VERSION]);
 }
@@ -136,6 +140,16 @@ function migrate_v2(): void
         $ins->execute([$o['status'], $o['post_date'], mb_substr($o['title'], 0, 200), $o['tag'], $o['created_by'], $o['updated_by'], $o['created_at'], $o['updated_at']]);
     }
     $pdo->exec('DROP TABLE top_stories');
+}
+
+/** v2 → v3: widen text columns. SQLite doesn't enforce VARCHAR lengths, so only MySQL needs this. */
+function migrate_v3(): void
+{
+    if (db_driver() !== 'mysql') {
+        return;
+    }
+    db()->exec('ALTER TABLE news MODIFY title VARCHAR(300) NOT NULL');
+    db()->exec('ALTER TABLE certificates MODIFY title VARCHAR(500) NOT NULL');
 }
 
 function encode_images(array $images): string

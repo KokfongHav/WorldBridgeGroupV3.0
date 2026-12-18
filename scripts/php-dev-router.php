@@ -56,10 +56,11 @@ if (str_starts_with($path, '/api/')) {
     return true;
 }
 
-// Anything else: a built file from dist/, or the React app for site routes like /admin.
-if ($path !== '/' && is_file("$root/dist$path")) {
+// Anything else: a built file from dist/, or a site page (through the same index.php as on cPanel,
+// which adds each page's title and search-engine tags, and serves /sitemap.xml and /robots.txt).
+if ($path !== '/' && !str_ends_with($path, '.php') && is_file("$root/dist$path")) {
     return false;
 }
-header('Content-Type: text/html; charset=utf-8');
-readfile("$root/dist/index.html");
+define('WB_INDEX_HTML', "$root/dist/index.html");
+require "$root/public/index.php";
 return true;

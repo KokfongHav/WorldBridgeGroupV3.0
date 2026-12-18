@@ -1066,32 +1066,54 @@ p.lead {
   color: var(--muted);
   font-size: 14px;
 }
+/* Masonry: each certificate at its own shape, flowing down 3 columns. */
 .certs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
+  columns: 3;
+  column-gap: 22px;
 }
 .cert {
-  padding: 16px;
+  break-inside: avoid;
+  margin-bottom: 22px;
+  padding: 12px;
   background: rgba(255, 255, 255, 0.94);
-  border-radius: 20px;
-  aspect-ratio: 4/3;
-  display: grid;
-  place-items: center;
-  transition: transform 0.4s;
+  border-radius: 18px;
+  transition: transform 0.4s, box-shadow 0.4s;
 }
 .cert:hover {
   transform: translateY(-6px) rotate(-1deg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 .cert img {
-  max-height: 100%;
-  object-fit: contain;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.cert-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
 }
 .cert.empty {
   background: var(--glass);
   border: 1px solid var(--line);
   color: var(--muted);
   font-size: 14px;
+  padding: 28px 20px;
+  text-align: center;
+}
+@media (max-width: 1100px) {
+  .certs {
+    columns: 2;
+  }
+}
+@media (max-width: 560px) {
+  .certs {
+    columns: 1;
+  }
 }
 
 /* contact */
@@ -2039,4 +2061,307 @@ button.bname:hover {
 /* Home hero: let the headline sit further left on wide screens (other sections stay at 1240px). */
 .hero:not(.short) .wrap {
   max-width: 1480px;
+}
+
+/* Our content: page numbers under news and recognition. */
+.page-section {
+  scroll-margin-top: 120px;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 40px;
+}
+.pager .chip {
+  min-width: 44px;
+}
+.pager .chip[aria-disabled='true'],
+.pager .chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.pager-gap {
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+/* News cards: headline and "Read more" link to the post's own page. */
+.post h3 a {
+  color: inherit;
+  transition: color 0.25s;
+}
+.post h3 a:hover {
+  color: var(--cyan);
+}
+.post .img a.cover {
+  cursor: pointer;
+}
+.post a.more {
+  display: inline-block;
+}
+.news.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* News detail page */
+.news-hero {
+  padding-top: clamp(140px, 20vh, 190px);
+  padding-bottom: 40px;
+  z-index: 2; /* keeps the share menu above the cover photo */
+}
+.news-hero .wrap,
+.news-main .wrap {
+  max-width: 980px;
+}
+.news-hero .eyebrow {
+  flex-wrap: wrap;
+  letter-spacing: 0.18em;
+}
+.news-tag {
+  padding: 4px 12px;
+  border: 1px solid var(--cyan);
+  border-radius: 999px;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+.news-title {
+  font-size: clamp(30px, 4.4vw, 58px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  animation: fade 0.9s 0.15s forwards;
+}
+.news-hero p.lead {
+  margin: 26px 0 0;
+  max-width: 820px;
+  opacity: 0;
+  animation: fade 1s 0.4s forwards;
+}
+.news-hero .btn {
+  margin-top: 30px;
+}
+.news-main {
+  padding-top: 20px;
+}
+.news-cover {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--blue), var(--navy2));
+  margin-bottom: 56px;
+}
+.news-cover button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.news-cover img {
+  display: block;
+  width: 100%;
+  max-height: 640px;
+  object-fit: cover;
+}
+.news-cover .count {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(4, 11, 28, 0.72);
+  pointer-events: none;
+}
+.news-text {
+  max-width: 760px;
+  font-size: 18px;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.86);
+}
+.news-text p + p {
+  margin-top: 1.2em;
+}
+.news-photos {
+  margin-top: 70px;
+}
+.news-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.news-gallery button {
+  aspect-ratio: 4/3;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--navy2);
+}
+.news-gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s;
+}
+.news-gallery button:hover img {
+  transform: scale(1.05);
+}
+.news-back {
+  margin-top: 60px;
+}
+.news-adjacent-wrap {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.news-adjacent {
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.news-adjacent .adj {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--glass);
+  transition: border-color 0.25s;
+}
+.news-adjacent .adj:hover {
+  border-color: var(--cyan);
+}
+.news-adjacent .adj small {
+  color: var(--cyan);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.news-adjacent .adj span {
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-adjacent .next {
+  text-align: right;
+}
+@media (max-width: 980px) {
+  .news.three {
+    grid-template-columns: 1fr;
+  }
+  .news-adjacent {
+    grid-template-columns: 1fr;
+  }
+  .news-adjacent .next {
+    text-align: left;
+  }
+  .news-text {
+    font-size: 17px;
+  }
+}
+/* Share button on news posts */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.news-actions {
+  margin-top: 30px;
+  opacity: 0;
+  animation: fade 1s 0.55s forwards;
+}
+.news-hero .news-actions .btn {
+  margin-top: 0;
+}
+.share {
+  position: relative;
+  display: inline-block;
+}
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.share-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.share-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  z-index: 50;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(6, 16, 40, 0.97);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  animation: fade 0.2s;
+}
+.share-menu.left {
+  left: 0;
+}
+.share-menu.right {
+  right: 0;
+}
+.share-menu a,
+.share-menu button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.share-menu a:hover,
+.share-menu a:focus-visible,
+.share-menu button:hover,
+.share-menu button:focus-visible {
+  background: rgba(92, 194, 255, 0.14);
+  color: var(--cyan);
+  outline: none;
+}
+.share-menu .share-copy {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+}
+.news-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.news-back .share-menu {
+  top: auto;
+  bottom: calc(100% + 10px);
 }

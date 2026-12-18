@@ -1,7 +1,7 @@
 import TLink from '../components/TLink';
 import Reveal from '../components/Reveal';
 import { Card, CtaBand, LogoMarquee, NewsArticle, Pillar, Stats } from '../components/Blocks';
-import { PATHS } from '../pageMeta';
+import { newsPath, PATHS } from '../pageMeta';
 import { MARQUEE } from '../data/divisions';
 import { useSiteContent } from '../data/siteContent';
 import type { IconName } from '../components/Icon';
@@ -132,7 +132,12 @@ export default function Home() {
           </Reveal>
           <div className="news home">
             {news.slice(0, 3).map((post, i) => (
-              <NewsArticle key={post.id ?? post.title} post={post} variant={i === 0 ? 'big' : undefined} />
+              <NewsArticle
+                key={post.id ?? post.title}
+                post={post}
+                variant={i === 0 ? 'big' : undefined}
+                to={post.id ? newsPath(post) : undefined}
+              />
             ))}
           </div>
         </div>

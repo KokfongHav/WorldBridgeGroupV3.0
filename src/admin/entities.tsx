@@ -43,13 +43,13 @@ export const ENTITIES: EntityConfig[] = [
     singular: 'news post',
     intro: 'Articles shown on the Our content page. The three newest published posts also appear on the home page. To feature a post at the top of the page, use Top stories.',
     fields: [
-      { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
+      { key: 'title', label: 'Title', kind: 'text', required: true, max: 300 },
       { key: 'postDate', label: 'Date', kind: 'date', required: true, hint: 'Posts are sorted by this date, newest first.' },
       {
         key: 'images',
         label: 'Images',
         kind: 'images',
-        hint: 'The first image is the cover shown on the card; the others appear as a gallery under “Read more”. Landscape photos work best. JPG, PNG or WebP, up to 5 MB each, 20 images at most.',
+        hint: 'The first image is the cover shown on the card; the others appear as a gallery under “Read more”. Landscape photos work best. JPG, PNG or WebP, up to 5 MB each, 50 images at most.',
       },
       { key: 'summary', label: 'Summary', kind: 'textarea', required: true, max: 1500, rows: 4, hint: 'Shown on the card before “Read more”.' },
       { key: 'body', label: 'Full story', kind: 'textarea', max: 30000, rows: 12, hint: 'Shown after “Read more”. Leave a blank line between paragraphs.' },
@@ -87,7 +87,7 @@ export const ENTITIES: EntityConfig[] = [
     singular: 'certificate',
     intro: 'Certificates and awards shown in the Recognition section of the Our content page.',
     fields: [
-      { key: 'title', label: 'Description', kind: 'text', required: true, max: 200, hint: 'Describes the image for screen readers, e.g. “Red Cross recognition, K-WorldBridge 2026”.' },
+      { key: 'title', label: 'Description', kind: 'textarea', rows: 3, required: true, max: 500, hint: 'Describes the image for screen readers, e.g. “Red Cross recognition, K-WorldBridge 2026”.' },
       { key: 'image', label: 'Image', kind: 'image', required: true },
       { key: 'sortOrder', label: 'Order', kind: 'number', hint: 'Lower numbers are shown first.' },
     ],

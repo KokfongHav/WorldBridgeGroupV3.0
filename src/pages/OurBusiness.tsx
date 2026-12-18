@@ -9,7 +9,7 @@ import { cx, useReveal } from '../hooks/useReveal';
 import { COMPANIES } from '../data/companies';
 import { DIVISIONS, MARQUEE, companiesIn } from '../data/divisions';
 import type { Company, Division } from '../data/types';
-import { sceneState } from '../three/background';
+import { sceneState } from '../three/sceneState';
 
 const TOTAL = String(DIVISIONS.length).padStart(2, '0');
 

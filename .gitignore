@@ -11,6 +11,8 @@ node_modules
 dist
 # Local PHP test data (SQLite database, uploads, dev config)
 dev-data
+# Web-sized copies of the old site's images, made by scripts/prepare-legacy-images.php
+legacy-import
 # Real server config must never be committed
 wb-config.php
 public/api/config.php
