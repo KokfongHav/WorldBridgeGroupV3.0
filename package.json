@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "api": "php -S 127.0.0.1:8000 -t dist scripts/php-dev-router.php"
+    "api": "php -S 127.0.0.1:8000 -t dist scripts/php-dev-router.php",
+    "test:security": "node security-tests/security-test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

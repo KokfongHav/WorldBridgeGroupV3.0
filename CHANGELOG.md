@@ -5,6 +5,17 @@ Paths are relative to the `worldbridge2027` folder unless stated otherwise.
 
 ---
 
+## 2026-12-18 — Security test suite
+
+- **New `security-tests/security-test.mjs`** (run with `npm run test:security`). It attacks a throwaway local copy of the site with its own temporary database, so real data is never touched. It covers setup, login, sessions, CSRF, roles, tampering, links, uploads, script injection (checked in a real browser), sensitive files, redirects, brute-force lockout and `npm audit`.
+- **`--live https://…` mode:** read-only checks for the real website (HTTPS, security headers, blocked files, setup page closed). It makes no logins and no changes.
+- **New `SECURITY-TESTING.md`:** how to run the tests, what each one does, the first results, and a checklist for the cPanel server.
+- **First run:** 125 passed, 7 warnings, 3 failed. The failures are all one low-risk bug: sending the login email or password as a list makes PHP print a warning containing the server's folder path. The warnings are hardening items: a backslash redirect quirk, the Host header (set `site_url`), `?` allowed in application emails, the PHP version header, and missing security headers. Fixes are listed in SECURITY-TESTING.md; none have been applied yet.
+- `package.json`: added the `test:security` script.
+- Outside the project folder: `How-to-security-test-the-site.pdf` (in `WorldBridge2027`, added 19 December), a step-by-step guide to running the tests, reading the results, the first findings and the cPanel checklist.
+
+---
+
 ## 2026-12-18 — Careers: calmer background, filter order, more sample jobs
 
 - **New 3D background for the Careers and job pages.** The rotating helix behind the text was replaced by a new, calm "drift" scene (`makeDrift()` in `src/three/background.ts`): a few dim lights rising slowly, kept to the right of the page. The helix scene still exists but no page uses it now.
